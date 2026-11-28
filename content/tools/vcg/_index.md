@@ -85,6 +85,10 @@ $ tools/cli/build/install/jmltk/bin/jmltk vcg Abs.java --unbounded
 * **References** — a `T`/`U` sort hierarchy with `subtype`/`instanceof`/`cast`
   and per-field heap selectors; arrays are ordinary nullable references (P4.2);
   class invariants are visible-state obligations at call sites (P4.1).
+* **Java patterns** — `instanceof` type patterns, record patterns and pattern
+  switches (including `when` guards) are lowered to guards and per-branch
+  bindings; Java `assert` is checked as an assertion obligation. Switch
+  expressions with constant arrow arms and text blocks are also translated.
 * **String model (P4.3)** — under the string-index feature, common `String`
   calls become reads of an abstract per-position character model
   (`equals`, `charAt`/`codePointAt`, `concat`, `indexOf(int/char)`,
@@ -199,7 +203,7 @@ See [Proof Obligations & SMT Encoding](obligations/) for the generated recursive
 
 ## Known limits
 
-Constructs the engine cannot model are rejected up front with a structured `UnsupportedFeatureException` instead of being silently mis-encoded: multi-dimensional array creation, lambdas, method references, anonymous classes, type patterns (`instanceof String s`, switch patterns), record patterns, enums, Java `assert`, block contracts, JML keywords outside the supported set, and every quantifier binder except `\forall`, `\exists` and `\sum` — including element/range-domain forms such as `\forall int e : a; …`, whose domain has no desugaring. A callee with neither a JML contract nor a body is rejected unless `--allow-unrefined-calls` opts into a sound havoc. `indexOf(String)` wrong-position claims are falsifiable only in UNBOUNDED mode, and BOUNDED-mode character reads compare 16-bit extracts of the 32-bit codepoint model.
+Constructs the engine cannot model are rejected up front with a structured `UnsupportedFeatureException` instead of being silently mis-encoded: multi-dimensional array creation, lambdas, method references, anonymous classes, enums, block contracts, JML keywords outside the supported set, and every quantifier binder except `\forall`, `\exists` and `\sum` — including element/range-domain forms such as `\forall int e : a; …`, whose domain has no desugaring. A callee with neither a JML contract nor a body is rejected unless `--allow-unrefined-calls` opts into a sound havoc. `indexOf(String)` wrong-position claims are falsifiable only in UNBOUNDED mode, and BOUNDED-mode character reads compare 16-bit extracts of the 32-bit codepoint model.
 
 ## Further reading
 
