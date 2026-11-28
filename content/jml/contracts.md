@@ -81,6 +81,20 @@ The clause kind is an enum, `JmlClauseKind`. The main families are:
 `constraint`, `initially`, and `axiom` are **body declarations**, not contract
 clauses — see [Body declarations](../body-declarations/).
 
+### Union exception types in signals clauses
+
+The exception parameter of a `signals` clause may be a union of exception
+types, using Java's multi-catch syntax:
+
+```jml
+/*@ signals (IllegalArgumentException | IllegalStateException e) e.getMessage() != null; @*/
+```
+
+The parameter is represented as a `Parameter` whose type is a `UnionType`; the
+identifier is in scope in the clause expression and members resolve through the
+common ancestor of the union members. The lint rule `JML-SIGNALS-1` accepts a
+union when every member is a subtype of `java.lang.Exception`.
+
 ## Heap specifiers
 
 Frame clauses and `accessible` may restrict a clause to one or more heaps.
