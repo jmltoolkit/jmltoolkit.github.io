@@ -44,6 +44,8 @@ Beside them the build defines:
 * **tools** — the modules under `:tools` (`cli`, `lint`, `lsp`, `smt`, `stat`,
   `vcg`, `wd`, `web`, `xpath`, `redux`, `jml2java`, `jmlstub`,
   `prettyprinting`, `utils`, …).
+* **support** — `:support:bench`, the [parse benchmark](benchmark/); it is a
+  development harness, not a shipped tool.
 
 ## Generated sources
 
