@@ -42,6 +42,7 @@ parser:
   {{< card link="modifiers/" title="Modifiers" icon="adjustments" subtitle="JML modifiers and where they are legal" >}}
   {{< card link="expressions/" title="Expressions" icon="code" subtitle="Java/JML expressions, side-effect restrictions, operators, `\old`, `\result`, types" >}}
   {{< card link="quantifiers/" title="Quantifiers" icon="beaker" subtitle="`\forall`, `\exists`, `\sum`, `\product`, `\num_of`, element domains" >}}
+  {{< card link="name-resolution/" title="Name resolution" icon="search" subtitle="Scopes and lookup order, `instanceof` pattern variables, `ccatch` parameters, Java/JML boundaries" >}}
   {{< card link="let-and-labels/" title="Let and labels" icon="bookmark" subtitle="`\let`, `\such_that`, `\lbl`" >}}
   {{< card link="statements/" title="Statements" icon="terminal" subtitle="`assert`, `assume`, `set`, ghost declarations, `refining`, `begin`/`end`, `unreachable`" >}}
   {{< card link="proof-scripts/" title="Proof scripts" icon="shield-check" subtitle="`\by` scripts, `obtain`, `use_lemma`, cases" >}}
