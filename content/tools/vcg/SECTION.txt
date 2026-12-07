@@ -14,7 +14,7 @@ Scope of the chapter
 --------------------
 - What the VCG does: JML contract → SMT-LIB → Z3 verdict, with the pipeline diagram.
 - Quick start: minimal JML method, CLI command, real output.
-- Capabilities matrix: contracts, arithmetic modes, loops, calls, runtime checks, references, strings, quantifiers.
+- Capabilities matrix: contracts, arithmetic modes, loops, calls, exceptions, constructors, arrays, runtime checks, references, strings, quantifiers.
 - CLI options and the result format (`ok` / `FAIL` / `????`, condition ids, summary line).
 - Editor support: the "Verify method (VCG)" code lens.
 - Examples: the four KeY `firstTouch` programs with exact commands and verdicts, plus the `\sum` snippet.
@@ -92,5 +92,8 @@ What to update when the VCG changes
 6. Regenerate goldens when encodings change, then refresh the SMT snippets in obligations.md.
 7. Rebuild with Hugo, preview locally, then commit with `docs(vcg): ...`.
 
-Last verified: 2026-11-15, on PR #69 rebased onto `main` `d30a30786` (four `firstTouch` verdicts:
-31/2, 20/0, 11/0, 20/0).
+Last verified: 2026-12-07, updated for the combined VCG gap-closure PR (JMLtk #150): multi-catch,
+last-catch resume/rethrow, constructor initializer blocks, one-dimensional array initializers,
+`char[]` zero-extension, switch-expression pattern arms/guards, inline-callee validation and
+float/double rejection. The four `firstTouch` verdicts were last verified on 2026-11-15
+(31/2, 20/0, 11/0, 20/0).

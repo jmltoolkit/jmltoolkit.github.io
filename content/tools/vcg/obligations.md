@@ -72,7 +72,7 @@ examples of the encoding.
 | `invariant-preserved` | one iteration must preserve the invariant | `⇒ (invariant ∧ body ∧ guard) (invariant')` |
 | `decreases` | the loop variant must decrease and stay non-negative | `⇒ (guard ∧ invariant) (variant > variant' ≥ 0)` |
 | `loop-contract` | `maintaining`/`decreases`/`breaks`/`continues` clauses for loop contracts | per-clause obligations |
-| `signals` | exceptional `ensures` — the exception type and state | `⇒ (path ∧ thrown) (signals-expr)` |
+| `signals` | planned — JML `signals`/`signals_only` clauses are parsed but not yet emitted | — |
 | `divbyzero` | every `/`, `%`, `/=`, `%=` | `⇒ (path) (divisor != 0)` |
 | `index` | every array read/write `a[i]` | `⇒ (path) (0 ≤ i < a.length)` |
 | `null` | every dereference (receiver, field, element read) | `⇒ (path) (ref != null)` |

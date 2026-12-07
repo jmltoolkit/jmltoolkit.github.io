@@ -61,9 +61,10 @@ $ tools/cli/build/install/jmltk/bin/jmltk vcg Abs.java --unbounded
 
 ## Capabilities
 
-* **Contracts** — `requires`, `ensures`, `signals`, `assignable`, class
-  invariants (`\invariant_for`, `\static_invariant_for`) and `//@ assert`
-  statements. Multiple JML spec cases (`also`) keep their disjunctive JML
+* **Contracts** — `requires`, `ensures`, `assignable` (frame havoc at call
+  sites), class invariants (`\invariant_for`, `\static_invariant_for`) and
+  `//@ assert` statements. JML `signals`/`signals_only` clauses are parsed but
+  not yet checked. Multiple JML spec cases (`also`) keep their disjunctive JML
   semantics (P1.1).
 * **Data types** — two verification modes:
   * `UNBOUNDED` — `int`/`long` are mathematical integers (`Int` sort), no
@@ -77,7 +78,18 @@ $ tools/cli/build/install/jmltk/bin/jmltk vcg Abs.java --unbounded
 * **Calls** — inline the callee's body, or replace the call by its JML
   contract (assert the precondition, havoc the `assignable` locations, assume
   the postcondition). Constructor contracts are applied at creation sites
-  (`new T(...)`, P2.1).
+  (`new T(...)`, P2.1). The supported-construct gate is also applied to inlined
+  callee bodies and enum-member callees.
+* **Exceptions** — `try`/`catch`/`finally` are encoded via abrupt-completion
+  flags, including multi-catch (`catch (A | B e)`), the last catch's
+  fall-through path after the try, and catch/`finally` rethrows.
+* **Constructors** — instance field initializers and instance initializer blocks
+  run in JLS 12.5 textual order before the constructor body over the JLS default
+  entry state (`0` / `false` / `null`); static initializer blocks are not
+  modeled.
+* **Arrays** — one-dimensional initializers (`new T[]{...}`, `T[] a = {...}`)
+  bind the length and every element store; `char[]` reads zero-extend while
+  `byte[]`/`short[]` sign-extend. Multi-dimensional arrays remain rejected.
 * **Runtime checks (on by default, P3.3)** — the encoded model never throws;
   without checks a *proven* method could still crash in Java. The six checks
   restore Java-faithful obligations: division-by-zero, array bounds, null
@@ -87,8 +99,9 @@ $ tools/cli/build/install/jmltk/bin/jmltk vcg Abs.java --unbounded
   class invariants are visible-state obligations at call sites (P4.1).
 * **Java patterns** — `instanceof` type patterns, record patterns and pattern
   switches (including `when` guards) are lowered to guards and per-branch
-  bindings; Java `assert` is checked as an assertion obligation. Switch
-  expressions with constant arrow arms and text blocks are also translated.
+  bindings. Switch *expressions* also lower type/record pattern arms and `when`
+  guards; block/`yield`/`throw` arms are rejected with structured diagnostics.
+  Java `assert` is checked as an assertion obligation.
 * **String model (P4.3)** — under the string-index feature, common `String`
   calls become reads of an abstract per-position character model
   (`equals`, `charAt`/`codePointAt`, `concat`, `indexOf(int/char)`,
@@ -107,9 +120,11 @@ $ tools/cli/build/install/jmltk/bin/jmltk vcg Abs.java --unbounded
   formalization of every form, and the [worked example](obligations/) for the
   `\sum` encoding in full.
 * **Diagnostics** — constructs the engine cannot model (lambdas, method
-  references, anonymous classes, multi-dimensional arrays, …) are rejected with
-  structured `UnsupportedFeatureException` diagnostics carrying the source
-  range; contractless-and-bodyless callees are rejected loudly by default
+  references, anonymous classes, try-with-resources, float/double literals and
+  types, labeled statements, `synchronized` blocks, local classes,
+  multi-dimensional arrays, …) are rejected with structured
+  `UnsupportedFeatureException` diagnostics carrying the source range;
+  contractless-and-bodyless callees are rejected loudly by default
   (`--allow-unrefined-calls` opts into a sound havoc over-approximation).
 
 ## Command line
