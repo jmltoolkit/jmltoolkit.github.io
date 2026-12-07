@@ -95,5 +95,6 @@ What to update when the VCG changes
 Last verified: 2026-12-07, updated for the combined VCG gap-closure PR (JMLtk #150): multi-catch,
 last-catch resume/rethrow, constructor initializer blocks, one-dimensional array initializers,
 `char[]` zero-extension, switch-expression pattern arms/guards, inline-callee validation and
-float/double rejection. The four `firstTouch` verdicts were last verified on 2026-11-15
-(31/2, 20/0, 11/0, 20/0).
+float/double rejection. JML `signals`/`signals_only` self-verification is documented from JMLtk
+#163 (self-verification only; callee signals are not assumed at call sites). The four
+`firstTouch` verdicts were last verified on 2026-11-15 (31/2, 20/0, 11/0, 20/0).

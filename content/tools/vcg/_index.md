@@ -63,9 +63,10 @@ $ tools/cli/build/install/jmltk/bin/jmltk vcg Abs.java --unbounded
 
 * **Contracts** — `requires`, `ensures`, `assignable` (frame havoc at call
   sites), class invariants (`\invariant_for`, `\static_invariant_for`) and
-  `//@ assert` statements. JML `signals`/`signals_only` clauses are parsed but
-  not yet checked. Multiple JML spec cases (`also`) keep their disjunctive JML
-  semantics (P1.1).
+  `//@ assert` statements. JML `signals`/`signals_only` clauses are self-verified
+  at method exit (the exception parameter is bound to the thrown value); a
+  callee’s signals clauses are not yet assumed at call sites. Multiple JML spec
+  cases (`also`) keep their disjunctive JML semantics (P1.1).
 * **Data types** — two verification modes:
   * `UNBOUNDED` — `int`/`long` are mathematical integers (`Int` sort), no
     overflow. Loops are abstracted by invariants/loop contracts or unrolled.
