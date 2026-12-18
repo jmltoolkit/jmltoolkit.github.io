@@ -14,7 +14,7 @@ Scope of the chapter
 --------------------
 - What the VCG does: JML contract → SMT-LIB → Z3 verdict, with the pipeline diagram.
 - Quick start: minimal JML method, CLI command, real output.
-- Capabilities matrix: contracts, arithmetic modes, loops, calls, exceptions, constructors, arrays, runtime checks, references, strings, quantifiers.
+- Capabilities matrix: contracts, exceptions and signals, arithmetic modes, floating-point, loops (incl. loop-unwinding), model methods, calls, assignable frames (self-check/call-site/loop), constructors, arrays, runtime checks, references, abstract strings, sequences and ghost state, quantifiers, Java patterns, diagnostics.
 - CLI options and the result format (`ok` / `FAIL` / `????`, condition ids, summary line).
 - Editor support: the "Verify method (VCG)" code lens.
 - Examples: the four KeY `firstTouch` programs with exact commands and verdicts, plus the `\sum` snippet.
@@ -27,8 +27,11 @@ Source of truth to check before editing
 - CLI options, defaults and output: tools/cli/src/main/kotlin/io/github/jmltoolkit/cli/VcgCommand.kt
 - Options model and defaults: tools/vcg/src/main/kotlin/io/github/jmltoolkit/vcg/VcgOptions.kt
 - Condition kinds, ids and summaries: tools/vcg/src/main/kotlin/io/github/jmltoolkit/vcg/VcgResult.kt
-- Binder/quantifier encoding: tools/vcg/src/main/kotlin/io/github/jmltoolkit/vcg/ExprTranslator.kt
-- Obligation generation: tools/vcg/src/main/kotlin/io/github/jmltoolkit/vcg/Vcg.kt
+- Binder/quantifier and sequence encoding: tools/vcg/src/main/kotlin/io/github/jmltoolkit/vcg/ExprTranslator.kt, JmlSeqModel.kt
+- Obligation generation and kinds: tools/vcg/src/main/kotlin/io/github/jmltoolkit/vcg/Vcg.kt
+- Options defaults: tools/vcg/src/main/kotlin/io/github/jmltoolkit/vcg/VcgOptions.kt (checkUnwinding)
+- Solver budget API: tools/vcg/src/main/kotlin/io/github/jmltoolkit/vcg/VcgResult.kt, VcgFacade.kt
+- Feature/limitations summary: tools/vcg/README.md
 - Golden SMT snapshots: tools/vcg/src/test/resources/golden/
 - Expected verdicts: tools/cli/shell-tests/vcg/{search,sum,sita,reverse}.txt and
   tools/vcg/src/test/kotlin/VcgSemanticsTest.kt
@@ -92,8 +95,12 @@ What to update when the VCG changes
 6. Regenerate goldens when encodings change, then refresh the SMT snippets in obligations.md.
 7. Rebuild with Hugo, preview locally, then commit with `docs(vcg): ...`.
 
-Last verified: 2026-12-07, updated for the combined VCG gap-closure PR (JMLtk #150): multi-catch,
-last-catch resume/rethrow, constructor initializer blocks, one-dimensional array initializers,
-`char[]` zero-extension, switch-expression pattern arms/guards, inline-callee validation and
-float/double rejection. The four `firstTouch` verdicts were last verified on 2026-11-15
-(31/2, 20/0, 11/0, 20/0).
+Last verified: 2026-12-18 against JMLtk main `7fd7c24e6` (PRs #189-#197): float/double IEEE-754
+model in both modes, `signals`/`signals_only` self-check and call-site assumptions, assignable
+frames (self-check, call-site havoc with element/range entries, loop frames), model methods,
+JML/KeY sequences and ghost fields (`set`, `\seq`, `\seq_def`, `\dl_seq*`), count-style `\sum`
+(`jmlCount`) and the guarded `jmlSum` recurrence with the real array length function, loop-unwinding
+condition (`--no-unwinding-check`), per-instance solver timeout (`--vcg-timeout`), model-method
+unfolding and assignable ranges. The four `firstTouch` verdicts were re-verified on 2026-12-18:
+05-ReverseArray 35/0, 06-BinarySearch 20/0, 08-Java5 11/0, 10-SITA 24/0 (with the documented
+`--vcg-exclude`).

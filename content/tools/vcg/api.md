@@ -100,14 +100,14 @@ data class VcgResult(
 ) {
     enum class Status { PROVEN, FAILED, UNKNOWN }
 
-    fun check(solver: Solver = Solver()): Map<String, Status>
+    fun check(solver: Solver = Solver(), timeoutMillis: Long = 0): Map<String, Status>
     fun checkProgressive(
         onCondition: (index: Int, total: Int, status: Status?) -> Unit,
         solver: Solver = Solver(),
         isCancelled: () -> Boolean = { false },
         timeoutMillis: Long = 0,
     ): Map<String, Status>
-    fun failedConditions(solver: Solver = Solver()): List<VerificationCondition>
+    fun failedConditions(solver: Solver = Solver(), timeoutMillis: Long = 0): List<VerificationCondition>
 }
 
 data class VerificationCondition(
@@ -119,12 +119,10 @@ data class VerificationCondition(
 )
 ```
 
-* `check()` runs the solver once and memoizes the per-condition status map; later
-  calls, including from `failedConditions()`, never re-invoke the solver. If you
-  need a *different* solver for a second run, `result.copy()` and check the copy.
-* `checkProgressive()` reports progress (`onCondition` is called once per answer
-  received, then again with the final status), and both `isCancelled` and
-  `timeoutMillis` abort a stuck solver to `UNKNOWN` instead of blocking forever.
+* `check()` runs the solver once and memoizes the per-condition status map; later calls, including from `failedConditions()`, never re-invoke the solver (even with a different `timeoutMillis`). If you need a *different* solver or timeout for a second run, `result.copy()` and check the copy.
+* `timeoutMillis` is the **per-instance solver budget** in milliseconds (`0` = the solver's configured default, 60 s): when it elapses, the solver process is terminated, conditions not answered yet are reported as `UNKNOWN`, and the call returns with the answers received so far. `VcgFacade` has the same `timeoutMillis` parameter for its queries.
+* `checkProgressive()` reports progress (`onCondition` is called once per answer received, then again with the final status), and both `isCancelled` and `timeoutMillis` abort a stuck solver to `UNKNOWN` instead of blocking forever. It always runs the solver: it neither consults nor fills the memoized map of `check()`.
+* The solver deadline is a wall-clock bound on the call (`Solver.run`): the query is written and its answers parsed on background threads, so a solver process that does not exit or close its streams cannot block the caller past the deadline.
 * Each condition's `obligation` is the *negated* formula asserted under its
   `:named` block — see [Proof Obligations & SMT Encoding](../obligations/).
 
@@ -148,6 +146,7 @@ data class VerificationCondition(
 | `checkNegativeArraySize` | `true` | no negative `new T[n]` |
 | `checkStringIndex` | `true` | string/`StringBuilder` index bounds + the abstract-string model |
 | `allowUnrefinedCalls` | `false` | havoc caller-visible frame for contract-less, body-less callees instead of rejecting |
+| `checkUnwinding` | `true` | emit a `loop-unwinding` obligation per unrolled loop asserting it exited after its depth (`--no-unwinding-check` turns it off) |
 
 The six exception checks are on **by default** (policy P3.3): the encoded model
 does not throw, so without them a proven method could still crash in Java.
@@ -167,6 +166,7 @@ class VcgFacade(
     val pool: ForkJoinPool = ForkJoinPool.commonPool(),
     private val solver: () -> Solver = { Solver() },
     private val cache: VcgCache = InMemoryVcgCache(),
+    val timeoutMillis: Long = 0,   // per-instance solver budget in ms; 0 = solver default (60 s)
 )
 ```
 
@@ -175,7 +175,7 @@ class VcgFacade(
 | `targets(cu)` / `targets(cus)` | `List<CallableDeclaration<*>>` | the callables carrying a JML contract **and** a body |
 | `verify(callable)` | `VcgResult` | generate conditions for one callable |
 | `verifyAll(callables)` / `verifyAll(cus)` | `List<VcgResult>` | generate for all targets (parallel on `pool`) |
-| `check(result)` | `Map<String, Status>` | run the solver (delegates to `result.check()`) |
+| `check(result)` | `Map<String, Status>` | run the solver with the facade's `timeoutMillis` (delegates to `result.check(solver(), timeoutMillis)`) |
 | `checkAsync(result)` | `ForkJoinTask<…>` | solver run on the pool |
 | `checkAll(results)` | `List<VcgOutcome>` | check many results |
 | `verifyAndCheck(callable)` | `VcgOutcome` | generate + check one callable |
@@ -191,9 +191,7 @@ data class VcgOutcome(
 val key = VcgFacade.contentKey(result)   // SHA-256 of the normalized SMT text
 ```
 
-The `contentKey` normalizes away comments, whitespace and the `:named` symbols
-before hashing, so renaming a condition never invalidates a cached solver
-answer; only the solver-visible content matters.
+The `contentKey` normalizes away comments, whitespace and the `:named` symbols before hashing, so renaming a condition never invalidates a cached solver answer; only the solver-visible content matters, and a `;` inside an SMT string literal or quoted symbol is content rather than a comment start. `VcgFacade.check` does not cache verdicts that contain `UNKNOWN`: a timeout or a crashed solver is transient, so it is not pinned in an in-memory or file cache.
 
 ## Generating golden snapshots
 
@@ -205,7 +203,8 @@ for the API in action:
 UPDATE_GOLDEN=1 ./gradlew :tools:vcg:test --tests "*VcgGoldenQueriesTest*"
 ```
 
-`VcgGoldenQueriesTest` then asserts the generated queries byte-for-byte match
-the goldens; `VcgSemanticsTest` runs the full generation pipeline on each
-fixture and proves (or falsifies) the conditions with Z3, in both arithmetic
-modes where applicable.
+`VcgGoldenQueriesTest` then asserts the generated queries byte-for-byte match the goldens; `VcgSemanticsTest` runs the full generation pipeline on each fixture and proves (or falsifies) the conditions with Z3, in both arithmetic modes where applicable.
+
+{{< callout type="info" >}}
+`Vcg.verify()` normalizes the verified callable's AST **in place**: single-statement branches become blocks, `instanceof` pattern conditions are rewritten and their bindings are materialized as declarations (`if (o instanceof P p) { … }` becomes `if (o instanceof P) { P p = (P) o; … }`), and array initializers become `new T[]{...}` creations. Other loop/switch conditions are left in place. The rewrite keeps the nodes attached to their compilation unit (symbol resolution supplies field sorts, call targets and cast types); a clone-based variant detaches them and changes the queries, so the behaviour is documented rather than changed. Re-verifying the same `CallableDeclaration` is safe (the rewrite is idempotent), but the AST after `verify()` differs from the parsed source.
+{{< /callout >}}

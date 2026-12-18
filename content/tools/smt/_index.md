@@ -55,7 +55,12 @@ bit-vector encoding with Java overflow semantics.
 ```kotlin
 open class Solver(defaultTimeoutMillis: Long = 60_000L) {   // one z3 process per instance
     open fun run(query: AppendableTo): SolverAnswer
-    open fun run(input: String, onForm: ..., isCancelled: ..., timeoutMillis: ...): SolverAnswer
+    open fun run(
+        query: AppendableTo,
+        onForm: ((SExpr) -> Unit)?,
+        isCancelled: () -> Boolean,
+        timeoutMillis: Long,       // 0 = defaultTimeoutMillis
+    ): SolverAnswer
     fun runAsync(input: String): ForkJoinTask<SolverAnswer>
 }
 
@@ -66,8 +71,7 @@ class SolverAnswer {            // parses the solver's stdout
 }
 ```
 
-A `SolverAnswer` holds one verdict per `check-sat` in the query; `consume()`
-steps through them in order. The default constructor requires `z3` on `PATH` —
+A `SolverAnswer` holds one verdict per `check-sat` in the query; `consume()` steps through them in order. The deadline is a wall-clock bound on the call: the query is written and the answers parsed on daemon threads, and a timed-out or cancelled run returns the answers received so far (the solver process tree is killed) instead of blocking on a process that does not exit or close its streams. The default constructor requires `z3` on `PATH` —
 probe with `io.github.jmltoolkit.smt.Z3.z3Installed()` and skip gracefully
 when it is missing.
 
